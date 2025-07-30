@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Locations{% endblock %}
+
+{% block content %}
+  <section class="table-container">
+    <h2>Club Locations</h2>
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Name</th><th>Type</th><th>City</th><th>Province</th>
+          <th>Postal Code</th><th>Phone</th><th>Website</th><th>Capacity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loc in locations %}
+        <tr>
+          <td>{{ loc.name }}</td>
+          <td>{{ loc.type }}</td>
+          <td>{{ loc.city }}</td>
+          <td>{{ loc.province }}</td>
+          <td>{{ loc.postalCode }}</td>
+          <td>{{ loc.phoneNumbers }}</td>
+          <td>
+            <a href="//{{ loc.webAddress }}" target="_blank">
+              {{ loc.webAddress }}
+            </a>
+          </td>
+          <td>{{ loc.capacity }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

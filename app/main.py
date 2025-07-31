@@ -1,14 +1,14 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.responses import RedirectResponse
 
-from .database import get_locations_raw
+from .database import get_locations_raw, insert_location_raw
 
 app = FastAPI()
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
-
 
 @app.get("/")
 def home(request: Request):
@@ -16,7 +16,6 @@ def home(request: Request):
         "request": request,
         "active_tab": "home"
     })
-
 
 @app.get("/locations")
 def read_locations(request: Request):
@@ -26,3 +25,21 @@ def read_locations(request: Request):
         "locations": locations,
         "active_tab": "locations"
     })
+
+@app.post("/locations/add")
+def add_location(
+    name: str = Form(...),
+    loc_type: str = Form(...),
+    address: str = Form(""),
+    city: str = Form(""),
+    province: str = Form(""),
+    postalCode: str = Form(""),
+    phoneNumbers: str = Form(""),
+    webAddress: str = Form(""),
+    capacity: int = Form(...)
+):
+    insert_location_raw(
+        name, loc_type, address, city, province,
+        postalCode, phoneNumbers, webAddress, capacity
+    )
+    return RedirectResponse(url="/locations", status_code=303)

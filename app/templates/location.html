@@ -4,7 +4,11 @@
 
 {% block content %}
   <section class="table-container">
-    <h2>Club Locations</h2>
+    <div class="table-header">
+        <h2>Club Locations</h2>
+        <button id="open-modal" class="btn apple">+ Location</button>
+    </div>
+
     <table class="styled-table">
       <thead>
         <tr>
@@ -21,15 +25,53 @@
           <td>{{ loc.province }}</td>
           <td>{{ loc.postalCode }}</td>
           <td>{{ loc.phoneNumbers }}</td>
-          <td>
-            <a href="//{{ loc.webAddress }}" target="_blank">
-              {{ loc.webAddress }}
-            </a>
-          </td>
+          <td><a href="//{{ loc.webAddress }}" target="_blank">{{ loc.webAddress }}</a></td>
           <td>{{ loc.capacity }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </section>
+
+<!-- Modal overlay (hidden by default) -->
+<div id="modal-overlay" class="modal-overlay">
+    <div class="modal">
+      <button id="close-modal" class="close-btn">&times;</button>
+      <h3>Add New Location</h3>
+      <form method="post" action="/locations">
+        Name:       <input name="name" type="text" required><br>
+        Type:       <select name="type"><option>Head</option><option>Branch</option></select><br>
+        Address:    <input name="address" type="text"><br>
+        City:       <input name="city" type="text"><br>
+        Province:   <input name="province" type="text"><br>
+        Postal Code:<input name="postal_code" type="text"><br>
+        Phone:      <input name="phone" type="text"><br>
+        Website:    <input name="website" type="text"><br>
+        Capacity:   <input name="capacity" type="number" min="0"><br>
+        <button type="submit" class="btn apple">Submit</button>
+      </form>
+    </div>
+  </div>  
+
+  <script>
+    const openBtn  = document.getElementById('open-modal');
+    const closeBtn = document.getElementById('close-modal');
+    const overlay  = document.getElementById('modal-overlay');
+  
+    openBtn.addEventListener('click', () => {
+      overlay.style.display = 'flex';
+    });
+  
+    closeBtn.addEventListener('click', () => {
+      overlay.style.display = 'none';
+    });
+  
+    // also close if user clicks outside the modal box
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) {
+        overlay.style.display = 'none';
+      }
+    });
+  </script>
+  
 {% endblock %}

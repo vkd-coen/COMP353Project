@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <link rel="stylesheet" href="static/styles.css">
+  <link
+    rel="stylesheet"
+    href="{{ request.url_for('static', path='styles.css') }}"
+  >
   <title>{% block title %}Montreal Volleyball Club{% endblock %}</title>
 </head>
 <body>
@@ -10,10 +13,18 @@
     <h1>Montreal Volleyball Club</h1>
     <nav>
       <ul class="tabs">
-        <li><a href="/" class="{% if active_tab=='home' %}active{% endif %}">Home</a></li>
-        <li><a href="/locations" class="{% if active_tab=='locations' %}active{% endif %}">
-          Locations
-        </a></li>
+        <li>
+          <a
+            href="/"
+            class="{% if active_tab=='home' %}active{% endif %}"
+          >Home</a>
+        </li>
+        <li>
+          <a
+            href="/locations"
+            class="{% if active_tab=='locations' %}active{% endif %}"
+          >Locations</a>
+        </li>
       </ul>
     </nav>
   </header>

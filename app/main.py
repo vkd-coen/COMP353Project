@@ -3,6 +3,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.responses import RedirectResponse
 
+from sqlalchemy.exc import IntegrityError
+import pymysql.err
+
 from .database import get_locations_raw, insert_location_raw
 
 app = FastAPI()
@@ -26,8 +29,9 @@ def read_locations(request: Request):
         "active_tab": "locations"
     })
 
-@app.post("/locations/add")
+@app.post("/locations")
 def add_location(
+    request: Request,
     name: str = Form(...),
     loc_type: str = Form(...),
     address: str = Form(""),
@@ -36,10 +40,20 @@ def add_location(
     postalCode: str = Form(""),
     phoneNumbers: str = Form(""),
     webAddress: str = Form(""),
-    capacity: int = Form(...)
+    capacity: int = Form(...),
 ):
-    insert_location_raw(
-        name, loc_type, address, city, province,
-        postalCode, phoneNumbers, webAddress, capacity
-    )
-    return RedirectResponse(url="/locations", status_code=303)
+    try:
+        insert_location_raw(
+            name, loc_type, address, city, province,
+            postalCode, phoneNumbers, webAddress, capacity
+        )
+        return RedirectResponse(url="/locations", status_code=303)
+
+    except (pymysql.err.DataError, IntegrityError, ValueError):
+        locations = get_locations_raw()
+        return templates.TemplateResponse("location.html", {
+            "request": request,
+            "locations": locations,
+            "active_tab": "locations",
+            "error": "You have added an invalid tuple; please respect the data-types."
+        })

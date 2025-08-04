@@ -25,3 +25,22 @@ def get_locations_raw():
             return cur.fetchall()
     finally:
         conn.close()
+
+def insert_location_raw(name, loc_type, address, city, province, postalCode, phoneNumbers, webAddress, capacity):
+    conn = pymysql.connect(
+        host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASS,
+        database=DB_NAME
+    )
+    try:
+        with conn.cursor() as cur:
+            sql = """
+            INSERT INTO Location
+              (name, type, address, city, province, postalCode, phoneNumbers, webAddress, capacity)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            """
+            cur.execute(sql, (
+                name, loc_type, address, city, province, postalCode, phoneNumbers, webAddress, capacity
+            ))
+        conn.commit()
+    finally:
+        conn.close()

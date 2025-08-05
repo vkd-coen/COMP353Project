@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from fastapi import FastAPI, Request, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -60,17 +60,15 @@ def add_location(
         })
     
 @app.post("/locations/delete")
-def delete_location(request: Request, delete_names: List[str] = Form(...)):
-    for name in delete_names:
-        try:
-            delete_location_raw(name)
-        except pymysql.err.IntegrityError:
-            locations = get_locations_raw()
-            return templates.TemplateResponse("location.html", {
-                "request": request,
-                "locations": locations,
-                "active_tab": "locations",
-                "error": f"Location '{name}' cannot be deleted because it is referenced by other entities."
-            })
+def delete_locations(request: Request, delete_names: Optional[List[str]] = Form(None)):
+    if not delete_names:
+        locations = get_locations_raw()
+        return templates.TemplateResponse(
+            "location.html",
+            {"request": request, "locations": locations, "error": "Please select at least one location to delete."}
+        )
     
+    for name in delete_names:
+        delete_location_raw(name)
+
     return RedirectResponse(url="/locations", status_code=303)

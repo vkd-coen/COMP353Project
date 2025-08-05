@@ -1,5 +1,5 @@
 from typing import List, Optional
-from fastapi import FastAPI, Request, Form
+from fastapi import FastAPI, Request, Form, Query
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.responses import RedirectResponse
@@ -25,17 +25,22 @@ def home(request: Request):
 def read_locations(
     request: Request,
     q: Optional[str] = None,
+    page: int = Query(1, ge=1),
 ):
+    per_page = 10
+
     if q:
-        locations = search_locations(q)
+        locations = search_locations(q, page, per_page)
     else:
-        locations = get_locations_raw()
+        locations = get_locations_raw(page, per_page)
 
     return templates.TemplateResponse("location.html", {
         "request": request,
         "locations": locations,
         "active_tab": "locations",
-        "search": q or ""
+        "search": q or "",
+        "page": page,
+        "per_page": per_page
     })
 
 @app.post("/locations")

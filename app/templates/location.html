@@ -26,17 +26,15 @@
       <h2>Club Locations</h2>
       <div class="button-container">
         <button id="open-modal" class="btn apple"><i class="fa fa-plus" aria-hidden="true"></i> Location</button>
-        <button id="edit-mode" class="btn apple"><i class="fa fa-pencil-square-o" aria-hidden="true" title="Edit mode"></i> Edit</button>
-        <button id="delete-selected" type="submit" form="delete-form" class="btn apple" style="display:none;">
-        Delete Selected
-        </button>
+        <button id="edit-mode" class="btn apple"><i class="fa fa-pencil-square-o" aria-hidden="true"></i> Edit</button>
+        <button id="delete-selected" type="submit" form="delete-form" class="btn apple" style="display:none;"> Delete Selected</button>
       </div>
       <form method="get" action="/locations" class="search-form">
         <input
           type="text"
           name="q"
           placeholder="Search locations…"
-          value="{{ request.query_params.get('q','') }}"
+          value="{{ search }}"
         >
         <button type="submit" class="btn apple">Search</button>
       </form>
@@ -65,9 +63,7 @@
             <td>{{ loc.postalCode }}</td>
             <td>{{ loc.phoneNumbers }}</td>
             <td>
-              <a href="//{{ loc.webAddress }}" target="_blank">
-                {{ loc.webAddress }}
-              </a>
+              <a href="//{{ loc.webAddress }}" target="_blank">{{ loc.webAddress }}</a>
             </td>
             <td>{{ loc.capacity }}</td>
           </tr>
@@ -75,6 +71,15 @@
         </tbody>
       </table>
     </form>
+
+    <div class="pagination" style="margin-top:1rem; display:flex; gap:1rem;">
+      {% if page > 1 %}
+        <a href="?page={{ page-1 }}{% if search %}&q={{ search }}{% endif %}" class="btn apple">Previous</a>
+      {% endif %}
+      {% if locations|length == per_page %}
+        <a href="?page={{ page+1 }}{% if search %}&q={{ search }}{% endif %}" class="btn apple">Next</a>
+      {% endif %}
+    </div>
   </section>
 
   <div id="modal-overlay" class="modal-overlay">

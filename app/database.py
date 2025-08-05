@@ -20,11 +20,17 @@ def get_db_connection():
         cursorclass=pymysql.cursors.DictCursor
     )
 
-def get_locations_raw():
+def get_locations_raw(page: int = 1, per_page: int = 10):
+    offset = (page - 1) * per_page
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM Location ORDER BY name")
+            sql = """
+              SELECT *FROM Location
+               ORDER BY name
+               LIMIT %s OFFSET %s
+            """
+            cur.execute(sql, (per_page, offset))
             return cur.fetchall()
     finally:
         conn.close()
@@ -55,22 +61,24 @@ def delete_location_raw(location_name):
     finally:
         conn.close()
 
-def search_locations(q: str):
+def search_locations(q: str, page: int = 1, per_page: int = 10):
+    like_q = f"%{q}%"
+    offset = (page - 1) * per_page
     sql = """
       SELECT name, type, address, city, province, postalCode, phoneNumbers, webAddress, capacity
-      FROM Location
-      WHERE name              LIKE %s
-        OR type              LIKE %s
-        OR city              LIKE %s
-        OR province          LIKE %s
-        OR postalCode        LIKE %s
-        OR phoneNumbers      LIKE %s
-        OR webAddress        LIKE %s
-        OR CAST(capacity AS CHAR) LIKE %s
-      ORDER BY name
+        FROM Location
+       WHERE name              LIKE %s
+         OR type              LIKE %s
+         OR city              LIKE %s
+         OR province          LIKE %s
+         OR postalCode        LIKE %s
+         OR phoneNumbers      LIKE %s
+         OR webAddress        LIKE %s
+         OR CAST(capacity AS CHAR) LIKE %s
+       ORDER BY name
+       LIMIT %s OFFSET %s
     """
-    like_q = f"%{q}%"
-    params = tuple([like_q] * 8)
+    params = tuple([like_q] * 8) + (per_page, offset)
 
     conn = get_db_connection()
     try:

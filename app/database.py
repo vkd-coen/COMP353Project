@@ -44,3 +44,16 @@ def insert_location_raw(name, loc_type, address, city, province, postalCode, pho
         conn.commit()
     finally:
         conn.close()
+
+def delete_location_raw(location_name):
+    conn = pymysql.connect(
+        host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASS,
+        database=DB_NAME
+    )
+    try:
+        with conn.cursor() as cur:
+            sql = "DELETE FROM Location WHERE name = %s"
+            cur.execute(sql, (location_name,))
+        conn.commit()
+    finally:
+        conn.close()

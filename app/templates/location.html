@@ -24,35 +24,46 @@
   <section class="table-container">
     <div class="table-header">
       <h2>Club Locations</h2>
-      <button id="open-modal" class="btn apple">+ Location</button>
+      <div class="button-container">
+        <button id="open-modal" class="btn apple"><i class="fa fa-plus" aria-hidden="true"></i> Location</button>
+        <button id="edit-mode" class="btn apple"><i class="fa fa-pencil-square-o" aria-hidden="true" title="Edit mode"></i> Edit</button>
+        <button id="delete-selected" type="submit" form="delete-form" class="btn apple" style="display:none;">
+        Delete Selected
+        </button>
+      </div>
     </div>
 
-    <table class="styled-table">
-      <thead>
-        <tr>
-          <th>Name</th><th>Type</th><th>City</th><th>Province</th>
-          <th>Postal Code</th><th>Phone</th><th>Website</th><th>Capacity</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for loc in locations %}
-        <tr>
-          <td>{{ loc.name }}</td>
-          <td>{{ loc.type }}</td>
-          <td>{{ loc.city }}</td>
-          <td>{{ loc.province }}</td>
-          <td>{{ loc.postalCode }}</td>
-          <td>{{ loc.phoneNumbers }}</td>
-          <td>
-            <a href="//{{ loc.webAddress }}" target="_blank">
-              {{ loc.webAddress }}
-            </a>
-          </td>
-          <td>{{ loc.capacity }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <form id="delete-form" method="post" action="/locations/delete">
+      <table class="styled-table">
+        <thead>
+          <tr>
+            <th class="select-column" style="display:none;">Select</th>
+            <th>Name</th><th>Type</th><th>City</th><th>Province</th>
+            <th>Postal Code</th><th>Phone</th><th>Website</th><th>Capacity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loc in locations %}
+          <tr>
+            <td class="select-column" style="display:none;">
+              <input type="checkbox" name="delete_names" value="{{ loc.name }}">
+            </td>
+            <td>{{ loc.name }}</td>
+            <td>{{ loc.type }}</td>
+            <td>{{ loc.city }}</td>
+            <td>{{ loc.province }}</td>
+            <td>{{ loc.postalCode }}</td>
+            <td>
+              <a href="//{{ loc.webAddress }}" target="_blank">
+                {{ loc.webAddress }}
+              </a>
+            </td>
+            <td>{{ loc.capacity }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </form>
   </section>
 
   <div id="modal-overlay" class="modal-overlay">
@@ -77,18 +88,30 @@
   </div>
 
   <script>
-    const openBtn  = document.getElementById('open-modal');
-    const closeBtn = document.getElementById('close-modal');
-    const overlay  = document.getElementById('modal-overlay');
+    const openBtn       = document.getElementById('open-modal');
+    const closeBtn      = document.getElementById('close-modal');
+    const overlay       = document.getElementById('modal-overlay');
+    const editBtn       = document.getElementById('edit-mode');
+    const deleteBtn     = document.getElementById('delete-selected');
+    let editModeOn      = false;
 
-    openBtn.addEventListener('click', () => {
-      overlay.style.display = 'flex';
-    });
-    closeBtn.addEventListener('click', () => {
-      overlay.style.display = 'none';
-    });
+    openBtn.addEventListener('click', () => overlay.style.display = 'flex');
+    closeBtn.addEventListener('click', () => overlay.style.display = 'none');
     overlay.addEventListener('click', e => {
       if (e.target === overlay) overlay.style.display = 'none';
+    });
+
+    editBtn.addEventListener('click', () => {
+      editModeOn = !editModeOn;
+
+      document.querySelectorAll('.select-column').forEach(td => {
+        td.style.display = editModeOn ? '' : 'none';
+      });
+
+      deleteBtn.style.display = editModeOn ? '' : 'none';
+
+      editBtn.innerHTML = editModeOn ? 'Cancel' : '<i class="fa fa-pencil-square-o" aria-hidden="true" title="Edit mode"></i> Edit';
+
     });
   </script>
 

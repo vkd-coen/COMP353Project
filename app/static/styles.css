@@ -144,3 +144,23 @@
     padding: 0;
   }
   
+  .btn {
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .btn.apple {
+    background: #007AFF;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 0.5rem 1rem;
+    box-shadow: 0 2px 5px rgba(0,122,255,0.3);
+  }
+  .btn.apple:hover {
+    background: #0060DF;
+    box-shadow: 0 4px 8px rgba(0,122,255,0.4);
+  }
+  .button-container {
+    display: flex;
+  }

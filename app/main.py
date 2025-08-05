@@ -1,3 +1,4 @@
+from typing import List, Optional
 from fastapi import FastAPI, Request, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -6,7 +7,7 @@ from starlette.responses import RedirectResponse
 from sqlalchemy.exc import IntegrityError
 import pymysql.err
 
-from .database import get_locations_raw, insert_location_raw
+from .database import get_locations_raw, insert_location_raw, delete_location_raw
 
 app = FastAPI()
 
@@ -57,3 +58,17 @@ def add_location(
             "active_tab": "locations",
             "error": "You have added an invalid tuple; please respect the data-types."
         })
+    
+@app.post("/locations/delete")
+def delete_locations(request: Request, delete_names: Optional[List[str]] = Form(None)):
+    if not delete_names:
+        locations = get_locations_raw()
+        return templates.TemplateResponse(
+            "location.html",
+            {"request": request, "locations": locations, "error": "Please select at least one location to delete."}
+        )
+    
+    for name in delete_names:
+        delete_location_raw(name)
+
+    return RedirectResponse(url="/locations", status_code=303)

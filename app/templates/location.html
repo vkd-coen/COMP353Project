@@ -31,6 +31,16 @@
         Delete Selected
         </button>
       </div>
+      <form method="get" action="/locations" class="search-form">
+        <input
+          type="text"
+          name="q"
+          placeholder="Search locations…"
+          value="{{ request.query_params.get('q','') }}"
+        >
+        <button type="submit" class="btn apple">Search</button>
+      </form>
+      
     </div>
 
     <form id="delete-form" method="post" action="/locations/delete">
@@ -53,6 +63,7 @@
             <td>{{ loc.city }}</td>
             <td>{{ loc.province }}</td>
             <td>{{ loc.postalCode }}</td>
+            <td>{{ loc.phoneNumbers }}</td>
             <td>
               <a href="//{{ loc.webAddress }}" target="_blank">
                 {{ loc.webAddress }}

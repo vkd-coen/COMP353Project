@@ -10,8 +10,8 @@ DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 DB_PASS = os.getenv("DB_PASS")
 
-def get_locations_raw():
-    conn = pymysql.connect(
+def get_db_connection():
+    return pymysql.connect(
         host=DB_HOST,
         port=DB_PORT,
         user=DB_USER,
@@ -19,6 +19,9 @@ def get_locations_raw():
         database=DB_NAME,
         cursorclass=pymysql.cursors.DictCursor
     )
+
+def get_locations_raw():
+    conn = get_db_connection()
     try:
         with conn.cursor() as cur:
             cur.execute("SELECT * FROM Location ORDER BY name")
@@ -27,10 +30,7 @@ def get_locations_raw():
         conn.close()
 
 def insert_location_raw(name, loc_type, address, city, province, postalCode, phoneNumbers, webAddress, capacity):
-    conn = pymysql.connect(
-        host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASS,
-        database=DB_NAME
-    )
+    conn = get_db_connection()
     try:
         with conn.cursor() as cur:
             sql = """
@@ -46,14 +46,36 @@ def insert_location_raw(name, loc_type, address, city, province, postalCode, pho
         conn.close()
 
 def delete_location_raw(location_name):
-    conn = pymysql.connect(
-        host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASS,
-        database=DB_NAME
-    )
+    conn = get_db_connection()
     try:
         with conn.cursor() as cur:
             sql = "DELETE FROM Location WHERE name = %s"
             cur.execute(sql, (location_name,))
         conn.commit()
+    finally:
+        conn.close()
+
+def search_locations(q: str):
+    sql = """
+      SELECT name, type, address, city, province, postalCode, phoneNumbers, webAddress, capacity
+      FROM Location
+      WHERE name              LIKE %s
+        OR type              LIKE %s
+        OR city              LIKE %s
+        OR province          LIKE %s
+        OR postalCode        LIKE %s
+        OR phoneNumbers      LIKE %s
+        OR webAddress        LIKE %s
+        OR CAST(capacity AS CHAR) LIKE %s
+      ORDER BY name
+    """
+    like_q = f"%{q}%"
+    params = tuple([like_q] * 8)
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+            return cur.fetchall()
     finally:
         conn.close()

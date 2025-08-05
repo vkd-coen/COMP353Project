@@ -7,7 +7,7 @@ from starlette.responses import RedirectResponse
 from sqlalchemy.exc import IntegrityError
 import pymysql.err
 
-from .database import get_locations_raw, insert_location_raw, delete_location_raw
+from .database import get_locations_raw, insert_location_raw, delete_location_raw, search_locations
 
 app = FastAPI()
 
@@ -22,12 +22,20 @@ def home(request: Request):
     })
 
 @app.get("/locations")
-def read_locations(request: Request):
-    locations = get_locations_raw()
+def read_locations(
+    request: Request,
+    q: Optional[str] = None,
+):
+    if q:
+        locations = search_locations(q)
+    else:
+        locations = get_locations_raw()
+
     return templates.TemplateResponse("location.html", {
         "request": request,
         "locations": locations,
-        "active_tab": "locations"
+        "active_tab": "locations",
+        "search": q or ""
     })
 
 @app.post("/locations")

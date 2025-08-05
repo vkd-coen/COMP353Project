@@ -24,11 +24,13 @@
   <section class="table-container">
     <div class="table-header">
       <h2>Club Locations</h2>
-      <button id="open-modal" class="btn apple">+ Location</button>
-      <button id="edit-mode" class="btn"><i class="fa fa-pencil-square-o" aria-hidden="true" title="Edit mode"></i></button>
-      <button id="delete-selected" type="submit" form="delete-form" class="btn apple" style="display:none;">
+      <div class="button-container">
+        <button id="open-modal" class="btn apple"><i class="fa fa-plus" aria-hidden="true"></i> Location</button>
+        <button id="edit-mode" class="btn apple"><i class="fa fa-pencil-square-o" aria-hidden="true" title="Edit mode"></i> Edit</button>
+        <button id="delete-selected" type="submit" form="delete-form" class="btn apple" style="display:none;">
         Delete Selected
-      </button>
+        </button>
+      </div>
     </div>
 
     <form id="delete-form" method="post" action="/locations/delete">
@@ -108,7 +110,7 @@
 
       deleteBtn.style.display = editModeOn ? '' : 'none';
 
-      editBtn.innerHTML = editModeOn ? 'Cancel' : '<i class="fa fa-pencil-square-o" aria-hidden="true" title="Edit mode"></i>';
+      editBtn.innerHTML = editModeOn ? 'Cancel' : '<i class="fa fa-pencil-square-o" aria-hidden="true" title="Edit mode"></i> Edit';
 
     });
   </script>

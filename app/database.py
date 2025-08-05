@@ -10,6 +10,11 @@ DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 DB_PASS = os.getenv("DB_PASS")
 
+ALLOWED_SORT_COLUMNS = {
+    "name","type","city","province",
+    "postalCode","phoneNumbers","webAddress","capacity"
+}
+
 def get_db_connection():
     return pymysql.connect(
         host=DB_HOST,
@@ -79,6 +84,61 @@ def search_locations(q: str, page: int = 1, per_page: int = 10):
        LIMIT %s OFFSET %s
     """
     params = tuple([like_q] * 8) + (per_page, offset)
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+            return cur.fetchall()
+    finally:
+        conn.close()
+
+def fetch_locations(
+    page: int = 1,
+    per_page: int = 10,
+    sort_by: str | None = None,
+    sort_dir: str | None = None,
+    filters: dict | None = None,
+    search: str | None = None,
+):
+    filters = filters or {}
+    where_clauses = []
+    params = []
+
+    # per-column filters
+    for col, val in filters.items():
+        if val and col in ALLOWED_SORT_COLUMNS:
+            where_clauses.append(f"{col} LIKE %s")
+            params.append(f"%{val}%")
+
+    # top-level search across all columns
+    if search:
+        or_parts = []
+        for col in ALLOWED_SORT_COLUMNS:
+            or_parts.append(f"{col} LIKE %s")
+            params.append(f"%{search}%")
+        where_clauses.append("(" + " OR ".join(or_parts) + ")")
+
+    where_sql = ""
+    if where_clauses:
+        where_sql = "WHERE " + " AND ".join(where_clauses)
+
+    # only ORDER BY if user clicked a header
+    order_sql = ""
+    if sort_by in ALLOWED_SORT_COLUMNS and sort_dir:
+        dir_sql = "DESC" if sort_dir.lower() == "desc" else "ASC"
+        order_sql = f"ORDER BY {sort_by} {dir_sql}"
+
+    offset = (page - 1) * per_page
+    sql = f"""
+      SELECT name, type, address, city, province,
+             postalCode, phoneNumbers, webAddress, capacity
+        FROM Location
+      {where_sql}
+      {order_sql}
+      LIMIT %s OFFSET %s
+    """
+    params.extend([per_page, offset])
 
     conn = get_db_connection()
     try:

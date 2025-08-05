@@ -22,39 +22,79 @@
   {% endif %}
 
   <section class="table-container">
-    <div class="table-header">
-      <h2>Club Locations</h2>
-      <div class="button-container">
-        <button id="open-modal" class="btn apple"><i class="fa fa-plus" aria-hidden="true"></i> Location</button>
-        <button id="edit-mode" class="btn apple"><i class="fa fa-pencil-square-o" aria-hidden="true"></i> Edit</button>
-        <button id="delete-selected" type="submit" form="delete-form" class="btn apple" style="display:none;"> Delete Selected</button>
-      </div>
-      <form method="get" action="/locations" class="search-form">
-        <input
-          type="text"
-          name="q"
-          placeholder="Search locations…"
-          value="{{ search }}"
-        >
-        <button type="submit" class="btn apple">Search</button>
-      </form>
-      
-    </div>
 
-    <form id="delete-form" method="post" action="/locations/delete">
+    <!-- FILTER / SORT / PAGINATION -->
+    <form id="filter-form" method="get" action="/locations">
+      <div class="table-header">
+        <h2>Club Locations</h2>
+        <div class="button-container">
+          <button id="open-modal" type="button" class="btn apple">
+            <i class="fa fa-plus" aria-hidden="true"></i> Location
+          </button>
+          <button id="edit-mode" type="button" class="btn apple">
+            <i class="fa fa-pencil-square-o" aria-hidden="true"></i> Edit
+          </button>
+        </div>
+        <!-- Search is now part of the same GET form -->
+        <div class="search-form">
+          <input
+            type="text"
+            name="q"
+            placeholder="Search locations…"
+            value="{{ search }}"
+          >
+          <button type="submit" class="btn apple">Search</button>
+        </div>
+      </div>
+
       <table class="styled-table">
         <thead>
           <tr>
-            <th class="select-column" style="display:none;">Select</th>
-            <th>Name</th><th>Type</th><th>City</th><th>Province</th>
-            <th>Postal Code</th><th>Phone</th><th>Website</th><th>Capacity</th>
+            {% set cols = [
+              ("name","Name"),("type","Type"),
+              ("city","City"),("province","Province"),
+              ("postalCode","Postal Code"),
+              ("phoneNumbers","Phone"),
+              ("webAddress","Website"),
+              ("capacity","Capacity")
+            ] %}
+            {% for col, label in cols %}
+              {% set dir_toggle = 'desc' if sort_by==col and sort_dir=='asc' else 'asc' %}
+              <th>
+                <a href="?sort_by={{col}}&sort_dir={{dir_toggle}}{% for k,v in filters.items() if v %}&filter_{{k}}={{v}}{% endfor %}{% if search %}&q={{search}}{% endif %}">
+                  {{ label }}
+                  {% if sort_by==col %}
+                    {{ '▲' if sort_dir=='asc' else '▼' }}
+                  {% endif %}
+                </a>
+              </th>
+            {% endfor %}
+          </tr>
+          <tr>
+            {% for col, label in cols %}
+              <th>
+                <input
+                  type="text"
+                  name="filter_{{col}}"
+                  form="filter-form"
+                  value="{{ filters[col] }}"
+                  placeholder="filter {{ label }}"
+                  style="width:90%;"
+                >
+              </th>
+            {% endfor %}
           </tr>
         </thead>
         <tbody>
           {% for loc in locations %}
           <tr>
             <td class="select-column" style="display:none;">
-              <input type="checkbox" name="delete_names" value="{{ loc.name }}">
+              <input
+                type="checkbox"
+                name="delete_names"
+                value="{{ loc.name }}"
+                form="delete-form"
+              >
             </td>
             <td>{{ loc.name }}</td>
             <td>{{ loc.type }}</td>
@@ -63,53 +103,94 @@
             <td>{{ loc.postalCode }}</td>
             <td>{{ loc.phoneNumbers }}</td>
             <td>
-              <a href="//{{ loc.webAddress }}" target="_blank">{{ loc.webAddress }}</a>
+              <a href="//{{ loc.webAddress }}" target="_blank">
+                {{ loc.webAddress }}
+              </a>
             </td>
             <td>{{ loc.capacity }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
+
+      <div class="pagination" style="margin-top:1rem; display:flex; gap:1rem;">
+        {% if page > 1 %}
+          <button type="submit" name="page" value="{{ page-1 }}" class="btn apple">
+            Previous
+          </button>
+        {% endif %}
+        {% if locations|length == per_page %}
+          <button type="submit" name="page" value="{{ page+1 }}" class="btn apple">
+            Next
+          </button>
+        {% endif %}
+      </div>
     </form>
 
-    <div class="pagination" style="margin-top:1rem; display:flex; gap:1rem;">
-      {% if page > 1 %}
-        <a href="?page={{ page-1 }}{% if search %}&q={{ search }}{% endif %}" class="btn apple">Previous</a>
-      {% endif %}
-      {% if locations|length == per_page %}
-        <a href="?page={{ page+1 }}{% if search %}&q={{ search }}{% endif %}" class="btn apple">Next</a>
-      {% endif %}
+    <!-- DELETE FORM -->
+    <form id="delete-form" method="post" action="/locations/delete"></form>
+    <div class="button-container" style="margin-top:1rem;">
+      <button
+        id="delete-selected"
+        type="submit"
+        form="delete-form"
+        class="btn apple"
+        style="display:none;"
+      >
+        Delete Selected
+      </button>
     </div>
+
   </section>
 
+  <!-- MODAL FOR ADDING A LOCATION -->
   <div id="modal-overlay" class="modal-overlay">
     <div class="modal">
       <button id="close-modal" class="close-btn">&times;</button>
       <h3>Add New Location</h3>
       <form method="post" action="/locations">
-        <label>Name:        <input name="name" type="text" required></label><br>
-        <label>Type:        <select name="loc_type" required>
-                           <option>Head</option><option>Branch</option>
-                         </select></label><br>
-        <label>Address:     <input name="address" type="text"></label><br>
-        <label>City:        <input name="city" type="text"></label><br>
-        <label>Province:    <input name="province" type="text"></label><br>
-        <label>Postal Code: <input name="postalCode" type="text"></label><br>
-        <label>Phone:       <input name="phoneNumbers" type="text"></label><br>
-        <label>Website:     <input name="webAddress" type="text"></label><br>
-        <label>Capacity:    <input name="capacity" type="number" min="0" required></label><br>
+        <label>Name:
+          <input name="name" type="text" required>
+        </label><br>
+        <label>Type:
+          <select name="loc_type" required>
+            <option>Head</option>
+            <option>Branch</option>
+          </select>
+        </label><br>
+        <label>Address:
+          <input name="address" type="text">
+        </label><br>
+        <label>City:
+          <input name="city" type="text">
+        </label><br>
+        <label>Province:
+          <input name="province" type="text">
+        </label><br>
+        <label>Postal Code:
+          <input name="postalCode" type="text">
+        </label><br>
+        <label>Phone:
+          <input name="phoneNumbers" type="text">
+        </label><br>
+        <label>Website:
+          <input name="webAddress" type="text">
+        </label><br>
+        <label>Capacity:
+          <input name="capacity" type="number" min="0" required>
+        </label><br>
         <button type="submit" class="btn apple">Submit</button>
       </form>
     </div>
   </div>
 
   <script>
-    const openBtn       = document.getElementById('open-modal');
-    const closeBtn      = document.getElementById('close-modal');
-    const overlay       = document.getElementById('modal-overlay');
-    const editBtn       = document.getElementById('edit-mode');
-    const deleteBtn     = document.getElementById('delete-selected');
-    let editModeOn      = false;
+    const openBtn   = document.getElementById('open-modal');
+    const closeBtn  = document.getElementById('close-modal');
+    const overlay   = document.getElementById('modal-overlay');
+    const editBtn   = document.getElementById('edit-mode');
+    const deleteBtn = document.getElementById('delete-selected');
+    let editModeOn  = false;
 
     openBtn.addEventListener('click', () => overlay.style.display = 'flex');
     closeBtn.addEventListener('click', () => overlay.style.display = 'none');
@@ -125,9 +206,9 @@
       });
 
       deleteBtn.style.display = editModeOn ? '' : 'none';
-
-      editBtn.innerHTML = editModeOn ? 'Cancel' : '<i class="fa fa-pencil-square-o" aria-hidden="true" title="Edit mode"></i> Edit';
-
+      editBtn.innerHTML = editModeOn
+        ? 'Cancel'
+        : '<i class="fa fa-pencil-square-o" aria-hidden="true"></i> Edit';
     });
   </script>
 

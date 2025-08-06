@@ -12,7 +12,8 @@ import pymysql.err
 from .database import (
     fetch_locations,
     insert_location_raw,
-    delete_location_raw
+    delete_location_raw,
+    update_location_raw
 )
 
 app = FastAPI()
@@ -104,3 +105,24 @@ def delete_locations(delete_names: Optional[list[str]] = Form(None)):
     for name in delete_names:
         delete_location_raw(name)
     return RedirectResponse(url="/locations", status_code=303)
+
+@app.post("/locations/update")
+def update_location(
+    name: str = Form(...),
+    loc_type: str = Form(...),
+    address: str = Form(""),
+    city: str = Form(""),
+    province: str = Form(""),
+    postalCode: str = Form(""),
+    phoneNumbers: str = Form(""),
+    webAddress: str = Form(""),
+    capacity: int = Form(...),
+):
+    try:
+        update_location_raw(
+            name, loc_type, address, city, province,
+            postalCode, phoneNumbers, webAddress, capacity
+        )
+        return RedirectResponse(url="/locations", status_code=303)
+    except IntegrityError:
+        return RedirectResponse(url="/locations?error=duplicate", status_code=303)

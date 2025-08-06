@@ -49,42 +49,56 @@
 
       <table class="styled-table">
         <thead>
-          <tr>
-            {% set cols = [
-              ("name","Name"),("type","Type"),
-              ("city","City"),("province","Province"),
-              ("postalCode","Postal Code"),
-              ("phoneNumbers","Phone"),
-              ("webAddress","Website"),
-              ("capacity","Capacity")
-            ] %}
-            {% for col, label in cols %}
-              {% set dir_toggle = 'desc' if sort_by==col and sort_dir=='asc' else 'asc' %}
-              <th>
-                <a href="?sort_by={{col}}&sort_dir={{dir_toggle}}{% for k,v in filters.items() if v %}&filter_{{k}}={{v}}{% endfor %}{% if search %}&q={{search}}{% endif %}">
-                  {{ label }}
-                  {% if sort_by==col %}
-                    {{ '▲' if sort_dir=='asc' else '▼' }}
-                  {% endif %}
-                </a>
+            <tr>
+              <!-- empty checkbox column for row selects -->
+              <th class="select-column" style="display:none;">
               </th>
-            {% endfor %}
-          </tr>
-          <tr>
-            {% for col, label in cols %}
-              <th>
-                <input
-                  type="text"
-                  name="filter_{{col}}"
-                  form="filter-form"
-                  value="{{ filters[col] }}"
-                  placeholder="filter {{ label }}"
-                  style="width:90%;"
-                >
-              </th>
-            {% endfor %}
-          </tr>
-        </thead>
+          
+              {% set cols = [
+                ("name","Name"),("type","Type"),
+                ("city","City"),("province","Province"),
+                ("postalCode","Postal Code"),
+                ("phoneNumbers","Phone"),
+                ("webAddress","Website"),
+                ("capacity","Capacity")
+              ] %}
+
+              {% for col, label in cols %}
+                {% set dir_toggle = 'desc' if sort_by==col and sort_dir=='asc' else 'asc' %}
+                <th>
+                  <a href="?sort_by={{col}}&sort_dir={{dir_toggle}}{% for k,v in filters.items() if v %}&filter_{{k}}={{v}}{% endfor %}{% if search %}&q={{search}}{% endif %}">
+                    {{ label }}
+                    {% if sort_by==col %}
+                      {{ '▲' if sort_dir=='asc' else '▼' }}
+                    {% endif %}
+                  </a>
+                </th>
+              {% endfor %}
+
+                <!-- empty header under Actions -->
+                <th class="edit-column" style="display:none;">
+            </tr>
+            <tr>
+              <!-- keep the checkbox column aligned -->
+              <th class="select-column" style="display:none;"></th>
+          
+              {% for col, label in cols %}
+                <th>
+                  <input
+                    type="text"
+                    name="filter_{{col}}"
+                    form="filter-form"
+                    value="{{ filters[col] }}"
+                    placeholder="filter {{ label }}"
+                    style="width:90%;"
+                  >
+                </th>
+              {% endfor %}
+          
+              <!-- empty header under Actions -->
+              <th class="edit-column" style="display:none;"></th>
+            </tr>
+          </thead>          
         <tbody>
           {% for loc in locations %}
           <tr>
@@ -108,6 +122,23 @@
               </a>
             </td>
             <td>{{ loc.capacity }}</td>
+            <td class="edit-column" style="display:none;">
+                <button
+                  type="button"
+                  class="btn apple edit-btn"
+                  data-name="{{ loc.name }}"
+                  data-type="{{ loc.type }}"
+                  data-address="{{ loc.address }}"
+                  data-city="{{ loc.city }}"
+                  data-province="{{ loc.province }}"
+                  data-postal="{{ loc.postalCode }}"
+                  data-phone="{{ loc.phoneNumbers }}"
+                  data-web="{{ loc.webAddress }}"
+                  data-capacity="{{ loc.capacity }}"
+                >
+                  <i class="fa fa-pencil"></i>
+                </button>
+              </td>  
           </tr>
           {% endfor %}
         </tbody>
@@ -184,6 +215,50 @@
     </div>
   </div>
 
+    <!-- MODAL FOR UPDATING A LOCATION -->
+    <div id="update-modal-overlay" class="modal-overlay">
+        <div class="modal">
+          <button id="close-update-modal" class="close-btn">&times;</button>
+          <h3>Edit Location</h3>
+          <form method="post" action="/locations/update">
+            <!-- original name hidden (used in WHERE clause) -->
+            <input type="hidden" name="name" id="update-name">
+            <!-- show name but readonly -->
+            <label>Name:
+              <input type="text" id="update-name-display" disabled>
+            </label><br>
+            <label>Type:
+              <select name="loc_type" id="update-type" required>
+                <option>Head</option>
+                <option>Branch</option>
+              </select>
+            </label><br>
+            <label>Address:
+              <input name="address" type="text" id="update-address">
+            </label><br>
+            <label>City:
+              <input name="city" type="text" id="update-city">
+            </label><br>
+            <label>Province:
+              <input name="province" type="text" id="update-province">
+            </label><br>
+            <label>Postal Code:
+              <input name="postalCode" type="text" id="update-postal">
+            </label><br>
+            <label>Phone:
+              <input name="phoneNumbers" type="text" id="update-phone">
+            </label><br>
+            <label>Website:
+              <input name="webAddress" type="text" id="update-web">
+            </label><br>
+            <label>Capacity:
+              <input name="capacity" type="number" min="0" id="update-capacity" required>
+            </label><br>
+            <button type="submit" class="btn apple">Save Changes</button>
+          </form>
+        </div>
+      </div>    
+
   <script>
     const openBtn   = document.getElementById('open-modal');
     const closeBtn  = document.getElementById('close-modal');
@@ -191,6 +266,20 @@
     const editBtn   = document.getElementById('edit-mode');
     const deleteBtn = document.getElementById('delete-selected');
     let editModeOn  = false;
+
+    const updateOverlay = document.getElementById('update-modal-overlay');
+    const closeUpdate   = document.getElementById('close-update-modal');
+
+    const uNameHidden   = document.getElementById('update-name');
+    const uNameDisplay  = document.getElementById('update-name-display');
+    const uType         = document.getElementById('update-type');
+    const uAddress      = document.getElementById('update-address');
+    const uCity         = document.getElementById('update-city');
+    const uProvince     = document.getElementById('update-province');
+    const uPostal       = document.getElementById('update-postal');
+    const uPhone        = document.getElementById('update-phone');
+    const uWeb          = document.getElementById('update-web');
+    const uCapacity     = document.getElementById('update-capacity');
 
     openBtn.addEventListener('click', () => overlay.style.display = 'flex');
     closeBtn.addEventListener('click', () => overlay.style.display = 'none');
@@ -205,10 +294,51 @@
         td.style.display = editModeOn ? '' : 'none';
       });
 
+      document.querySelectorAll('.edit-column')
+        .forEach(td => td.style.display = editModeOn ? '' : 'none');
+
       deleteBtn.style.display = editModeOn ? '' : 'none';
       editBtn.innerHTML = editModeOn
         ? 'Cancel'
         : '<i class="fa fa-pencil-square-o" aria-hidden="true"></i> Edit';
+    });
+
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        // pull data from data-attributes
+        const name     = btn.dataset.name;
+        const type     = btn.dataset.type;
+        const address  = btn.dataset.address;
+        const city     = btn.dataset.city;
+        const province = btn.dataset.province;
+        const postal   = btn.dataset.postal;
+        const phone    = btn.dataset.phone;
+        const web      = btn.dataset.web;
+        const capacity = btn.dataset.capacity;
+
+        // populate the update form
+        uNameHidden.value  = name;
+        uNameDisplay.value = name;
+        uType.value        = type;
+        uAddress.value     = address;
+        uCity.value        = city;
+        uProvince.value    = province;
+        uPostal.value      = postal;
+        uPhone.value       = phone;
+        uWeb.value         = web;
+        uCapacity.value    = capacity;
+
+        // show the modal
+        updateOverlay.style.display = 'flex';
+      });
+    });
+
+    // closing the update modal
+    closeUpdate.addEventListener('click', () => {
+      updateOverlay.style.display = 'none';
+    });
+    updateOverlay.addEventListener('click', e => {
+      if (e.target === updateOverlay) updateOverlay.style.display = 'none';
     });
   </script>
 

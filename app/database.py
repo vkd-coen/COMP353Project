@@ -147,3 +147,30 @@ def fetch_locations(
             return cur.fetchall()
     finally:
         conn.close()
+
+def update_location_raw(
+    name: str,
+    loc_type: str,
+    address: str,
+    city: str,
+    province: str,
+    postalCode: str,
+    phoneNumbers: str,
+    webAddress: str,
+    capacity: int
+):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            sql = """
+            UPDATE Location
+               SET type = %s, address = %s, city = %s, province = %s,
+                   postalCode = %s, phoneNumbers = %s, webAddress = %s, capacity = %s
+             WHERE name = %s
+            """
+            cur.execute(sql, (
+                loc_type, address, city, province, postalCode, phoneNumbers, webAddress, capacity, name
+            ))
+        conn.commit()
+    finally:
+        conn.close()

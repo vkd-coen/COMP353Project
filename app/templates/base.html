@@ -10,6 +10,22 @@
   <title>{% block title %}Montreal Volleyball Club{% endblock %}</title>
 </head>
 <body>
+    {% if request.query_params.get('error') %}
+  <div class="flash-container">
+    <div class="flash error">
+      {{ request.query_params.get('error') }}
+    </div>
+  </div>
+{% endif %}
+
+{% if request.query_params.get('success') %}
+  <div class="flash-container">
+    <div class="flash success">
+      {{ request.query_params.get('success') }}
+    </div>
+  </div>
+{% endif %}
+
   <header>
     <h1>Montreal Volleyball Club</h1>
     <nav>

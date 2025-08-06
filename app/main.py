@@ -1,13 +1,12 @@
-# main.py
-
 from typing import Optional
 from fastapi import FastAPI, Request, Query, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.responses import RedirectResponse
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 import pymysql.err
+import urllib
 
 from .database import (
     fetch_locations,
@@ -95,15 +94,32 @@ def add_location(
             postalCode, phoneNumbers, webAddress, capacity
         )
         return RedirectResponse(url="/locations", status_code=303)
-    except pymysql.err.DataError:
-        return RedirectResponse(url="/locations?error=invalid", status_code=303)
+    except (SQLAlchemyError, pymysql.err.OperationalError) as e:
+        # pull out trigger’s SIGNAL message
+        orig = getattr(e, "orig", None)
+        if isinstance(e, pymysql.err.OperationalError):
+           msg = e.args[1]
+        else:
+           msg = orig.args[1] if orig and len(orig.args) > 1 else str(e)
+        # URL-encode it so it survives the redirect
+        safe = urllib.parse.quote_plus(msg)
+        return RedirectResponse(url=f"/locations?error={safe}", status_code=303)
 
 @app.post("/locations/delete")
 def delete_locations(delete_names: Optional[list[str]] = Form(None)):
     if not delete_names:
         return RedirectResponse(url="/locations?error=nodelete", status_code=303)
-    for name in delete_names:
-        delete_location_raw(name)
+    try:
+        for name in delete_names:
+            delete_location_raw(name)
+    except (SQLAlchemyError, pymysql.err.OperationalError) as e:
+        orig = getattr(e, "orig", None)
+        if isinstance(e, pymysql.err.OperationalError):
+           msg = e.args[1]
+        else:
+           msg = orig.args[1] if orig and len(orig.args) > 1 else str(e)
+        safe = urllib.parse.quote_plus(msg)
+        return RedirectResponse(url=f"/locations?error={safe}", status_code=303)
     return RedirectResponse(url="/locations", status_code=303)
 
 @app.post("/locations/update")
@@ -124,5 +140,11 @@ def update_location(
             postalCode, phoneNumbers, webAddress, capacity
         )
         return RedirectResponse(url="/locations", status_code=303)
-    except IntegrityError:
-        return RedirectResponse(url="/locations?error=duplicate", status_code=303)
+    except (SQLAlchemyError, pymysql.err.OperationalError) as e:
+        orig = getattr(e, "orig", None)
+        if isinstance(e, pymysql.err.OperationalError):
+           msg = e.args[1]
+        else:
+           msg = orig.args[1] if orig and len(orig.args) > 1 else str(e)
+        safe = urllib.parse.quote_plus(msg)
+        return RedirectResponse(url=f"/locations?error={safe}", status_code=303)

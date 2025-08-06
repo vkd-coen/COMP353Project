@@ -189,3 +189,27 @@
   width: 60px;
   text-align: center;
 }
+/* Flash message toasts */
+.flash-container {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1000;
+  }
+  
+  .flash {
+    margin-bottom: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    color: white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  
+  .flash.success {
+    background: #28a745;
+  }
+  
+  .flash.error {
+    background: #dc3545;
+  }
+  

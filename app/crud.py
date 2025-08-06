@@ -64,19 +64,40 @@ def delete(table: str, pk_col: str, pk_val: any):
         cur.execute(sql, (pk_val,))
         conn.commit()
 
-def search_all(table, columns, order_by, sort_dir, page, per_page, q):
+def search_all(
+    table: str,
+    columns: list[str],
+    sort_by: str | None,
+    sort_dir: str,
+    page: int,
+    per_page: int,
+    q: str,
+):
     cols = ", ".join(columns)
     offset = (page - 1) * per_page
+
+    # build the WHERE with ORs
     like = f"%{q}%"
     ors = " OR ".join(f"{c} LIKE %s" for c in columns)
+
+    # only build ORDER BY if sort_by is truthy
+    order_clause = ""
+    if sort_by:
+        sd = sort_dir.lower()
+        if sd not in ("asc", "desc"):
+            sd = "asc"
+        order_clause = f" ORDER BY {sort_by} {sd.upper()}"
+
     sql = f"""
       SELECT {cols}
         FROM {table}
        WHERE {ors}
-       ORDER BY {order_by} {sort_dir.upper()}
+      {order_clause}
        LIMIT %s OFFSET %s
     """
-    params = [like]*len(columns) + [per_page, offset]
+
+    params = [like] * len(columns) + [per_page, offset]
+
     with get_db_connection() as conn, conn.cursor() as cur:
         cur.execute(sql, params)
         return cur.fetchall()

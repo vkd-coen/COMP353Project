@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Team Members{% endblock %}
+
+{% block content %}
+  {% if error %}
+    <div id="error-popup" class="flash error">
+      {{ error }}
+      <button id="dismiss-error" class="dismiss-btn">&times;</button>
+    </div>
+    <script>
+      document.getElementById("dismiss-error").addEventListener("click", () =>
+        document.getElementById("error-popup").remove()
+      );
+      setTimeout(() => {
+        const pop = document.getElementById("error-popup");
+        if (pop) pop.remove();
+      }, 5000);
+    </script>
+  {% endif %}
+
+  <section class="table-container">
+    <form id="filter-form" method="get" action="/team-members">
+      <div class="table-header">
+        <h2>Team Members</h2>
+        <div class="button-container">
+          <button id="open-modal" type="button" class="btn apple">
+            <i class="fa fa-plus"></i> Member
+          </button>
+          <button id="edit-mode" type="button" class="btn apple">
+            <i class="fa fa-pencil-square-o"></i> Edit
+          </button>
+        </div>
+        <div class="search-form">
+          <input type="text" name="q" placeholder="Search…" value="{{ search }}">
+          <button type="submit" class="btn apple">Search</button>
+        </div>
+      </div>
+
+      <table class="styled-table">
+        <thead>
+          <tr>
+            <th class="select-column" style="display:none;"></th>
+            {% set cols = [
+              ("teamName","Team"),
+              ("clubMembershipNumber","Member ID"),
+              ("role","Role")
+            ] %}
+            {% for col,label in cols %}
+              {% set dir_toggle = 'desc' if sort_by==col and sort_dir=='asc' else 'asc' %}
+              <th>
+                <a href="?sort_by={{col}}&sort_dir={{dir_toggle}}{% if search %}&q={{search}}{% endif %}">
+                  {{ label }}
+                  {% if sort_by==col %}
+                    {{ '▲' if sort_dir=='asc' else '▼' }}
+                  {% endif %}
+                </a>
+              </th>
+            {% endfor %}
+            <th class="edit-column" style="display:none;"></th>
+          </tr>
+          <tr>
+            <th class="select-column" style="display:none;"></th>
+            {% for col,label in cols %}
+              <th>
+                <input
+                  type="text"
+                  name="filter_{{col}}"
+                  form="filter-form"
+                  placeholder="filter {{label}}"
+                  value="{{ filters[col]|default('') }}"
+                  style="width:90%;"
+                >
+              </th>
+            {% endfor %}
+            <th class="edit-column" style="display:none;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in members %}
+            <tr>
+              <td class="select-column" style="display:none;">
+                <input
+                  type="checkbox"
+                  name="delete_keys"
+                  form="delete-form"
+                  value="{{ m.teamName }}|{{ m.clubMembershipNumber }}"
+                >
+              </td>
+              <td>{{ m.teamName }}</td>
+              <td>{{ m.clubMembershipNumber }}</td>
+              <td>{{ m.role }}</td>
+              <td class="edit-column" style="display:none;">
+                <button
+                  type="button"
+                  class="btn apple edit-btn"
+                  data-team-name="{{ m.teamName }}"
+                  data-club-membership-number="{{ m.clubMembershipNumber }}"
+                  data-role="{{ m.role }}"
+                >
+                  <i class="fa fa-pencil"></i>
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="pagination">
+        {% if page > 1 %}
+          <button type="submit" name="page" value="{{ page-1 }}" form="filter-form" class="btn apple">
+            Previous
+          </button>
+        {% endif %}
+        {% if members|length == per_page %}
+          <button type="submit" name="page" value="{{ page+1 }}" form="filter-form" class="btn apple">
+            Next
+          </button>
+        {% endif %}
+      </div>
+    </form>
+
+    <form id="delete-form" method="post" action="/team-members/delete"></form>
+    <div class="button-container">
+      <button id="delete-selected" form="delete-form" type="submit" class="btn apple" style="display:none;">
+        Delete Selected
+      </button>
+    </div>
+  </section>
+
+  <!-- ADD MEMBER MODAL -->
+  <div id="modal-overlay" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <button id="close-modal" class="close-btn">&times;</button>
+      <h3>Add Team Member</h3>
+      <form method="post" action="/team-members">
+        <label>Team Name:
+          <input name="teamName" type="text" required>
+        </label><br>
+        <label>Member ID:
+          <input name="clubMembershipNumber" type="number" required>
+        </label><br>
+        <label>Role:
+          <select name="role" required>
+            <option>setter</option>
+            <option>outside hitter</option>
+            <option>opposite hitter</option>
+            <option>middle blocker</option>
+            <option>defensive specialist</option>
+            <option>libero</option>
+          </select>
+        </label><br>
+        <button type="submit" class="btn apple">Submit</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT MEMBER MODAL -->
+  <div id="update-modal-overlay" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <button id="close-update-modal" class="close-btn">&times;</button>
+      <h3>Edit Team Member</h3>
+      <form method="post" action="/team-members/update">
+        <input type="hidden" id="orig-team"   name="originalTeamName">
+        <input type="hidden" id="orig-member" name="originalClubMembershipNumber">
+        <label>Role:
+          <select id="upd-role" name="role" required>
+            <option>setter</option>
+            <option>outside hitter</option>
+            <option>opposite hitter</option>
+            <option>middle blocker</option>
+            <option>defensive specialist</option>
+            <option>libero</option>
+          </select>
+        </label><br>
+        <button type="submit" class="btn apple">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ADD modal
+    const openBtn  = document.getElementById('open-modal');
+    const overlay  = document.getElementById('modal-overlay');
+    const closeBtn = document.getElementById('close-modal');
+    openBtn.addEventListener('click', () => overlay.style.display = 'flex');
+    closeBtn.addEventListener('click', () => overlay.style.display = 'none');
+    overlay.addEventListener('click', e => { if(e.target===overlay) overlay.style.display='none'; });
+
+    // TOGGLE EDIT MODE
+    const editBtn   = document.getElementById('edit-mode');
+    const deleteBtn = document.getElementById('delete-selected');
+    let editOn = false;
+    editBtn.addEventListener('click', () => {
+      editOn = !editOn;
+      document.querySelectorAll('.select-column').forEach(td => td.style.display = editOn? '' : 'none');
+      document.querySelectorAll('.edit-column'  ).forEach(td => td.style.display = editOn? '' : 'none');
+      deleteBtn.style.display = editOn? '' : 'none';
+      editBtn.innerHTML = editOn ? 'Cancel' : '<i class="fa fa-pencil-square-o"></i> Edit';
+    });
+
+    // EDIT modal
+    const updOverlay = document.getElementById('update-modal-overlay');
+    const updClose   = document.getElementById('close-update-modal');
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('orig-team').value    = btn.dataset.teamName;
+        document.getElementById('orig-member').value  = btn.dataset.clubMembershipNumber;
+        document.getElementById('upd-role').value     = btn.dataset.role;
+        updOverlay.style.display = 'flex';
+      });
+    });
+    updClose.addEventListener('click', () => updOverlay.style.display='none');
+    updOverlay.addEventListener('click', e => { if(e.target===updOverlay) updOverlay.style.display='none'; });
+  </script>
+{% endblock %}

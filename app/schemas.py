@@ -89,3 +89,35 @@ class ClubMemberCreate(ClubMemberBase):
 
 class ClubMemberOut(ClubMemberBase):
     clubMembershipNumber: int
+
+class HobbyBase(BaseModel):
+    clubMembershipNumber: conint(gt=0)
+    hobby:               constr(min_length=1, max_length=50)
+
+class HobbyCreate(HobbyBase):
+    pass
+
+class HobbyUpdate(BaseModel):
+    originalKey: str                      # “member|hobby”
+    clubMembershipNumber: Optional[int]
+    hobby:               Optional[str]
+
+class PaymentDetailBase(BaseModel):
+    clubMembershipNumber: conint(gt=0)
+    paymentDate:          date
+    amountOfPayment:      confloat(gt=0)
+    methodOfPayment:      Literal['cash','debit','credit']
+    dateOfMembershipPayment: Optional[date]
+    locationName:         Optional[str]
+
+class PaymentDetailCreate(PaymentDetailBase):
+    pass
+
+class PaymentDetailUpdate(BaseModel):
+    paymentId:               conint(gt=0)
+    clubMembershipNumber:    Optional[int]
+    paymentDate:             Optional[date]
+    amountOfPayment:         Optional[float]
+    methodOfPayment:         Optional[Literal['cash','debit','credit']]
+    dateOfMembershipPayment: Optional[date]
+    locationName:            Optional[str]

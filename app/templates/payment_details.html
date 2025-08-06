@@ -1,0 +1,248 @@
+{# app/templates/payment_details.html #}
+{% extends "base.html" %}
+{% block title %}Payment Details{% endblock %}
+
+{% block content %}
+  {% if error %}
+    <div id="error-popup" class="flash error">
+      {{ error }}
+      <button id="dismiss-error" class="dismiss-btn">&times;</button>
+    </div>
+    <script>
+      document.getElementById("dismiss-error")
+        .addEventListener("click", () =>
+          document.getElementById("error-popup").remove()
+        );
+      setTimeout(() => {
+        const pop = document.getElementById("error-popup");
+        if (pop) pop.remove();
+      }, 5000);
+    </script>
+  {% endif %}
+
+  <section class="table-container">
+    <form id="filter-form" method="get" action="/payment-details">
+      <div class="table-header">
+        <h2>Payment Details</h2>
+        <div class="button-container">
+          <button id="open-modal" type="button" class="btn apple">
+            <i class="fa fa-plus"></i> Add
+          </button>
+          <button id="edit-mode" type="button" class="btn apple">
+            <i class="fa fa-pencil-square-o"></i> Edit
+          </button>
+        </div>
+        <div class="search-form">
+          <input type="text" name="q" placeholder="Search…" value="{{ search }}">
+          <button type="submit" class="btn apple">Search</button>
+        </div>
+      </div>
+
+      <table class="styled-table">
+        <thead>
+          <tr>
+            <th class="select-column" style="display:none;"></th>
+            {% set cols = [
+              ("paymentId","ID"),
+              ("clubMembershipNumber","Member ID"),
+              ("paymentDate","Payment Date"),
+              ("amountOfPayment","Amount"),
+              ("methodOfPayment","Method"),
+              ("dateOfMembershipPayment","Membership Paid"),
+              ("locationName","Location")
+            ] %}
+            {% for col,label in cols %}
+              {% set dir_toggle = 'desc' if sort_by==col and sort_dir=='asc' else 'asc' %}
+              <th>
+                <a href="?sort_by={{col}}&sort_dir={{dir_toggle}}{% if search %}&q={{search}}{% endif %}">
+                  {{ label }}
+                  {% if sort_by==col %}
+                    {{ '▲' if sort_dir=='asc' else '▼' }}
+                  {% endif %}
+                </a>
+              </th>
+            {% endfor %}
+            <th class="edit-column" style="display:none;"></th>
+          </tr>
+          <tr>
+            <th class="select-column" style="display:none;"></th>
+            {% for col,label in cols %}
+              <th>
+                <input
+                  type="text"
+                  name="filter_{{col}}"
+                  form="filter-form"
+                  placeholder="filter {{label}}"
+                  value="{{ filters[col]|default('') }}"
+                  style="width:90%;"
+                >
+              </th>
+            {% endfor %}
+            <th class="edit-column" style="display:none;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in payments %}
+            <tr>
+              <td class="select-column" style="display:none;">
+                <input
+                  type="checkbox"
+                  name="delete_ids"
+                  form="delete-form"
+                  value="{{ p.paymentId }}"
+                >
+              </td>
+              <td>{{ p.paymentId }}</td>
+              <td>{{ p.clubMembershipNumber }}</td>
+              <td>{{ p.paymentDate }}</td>
+              <td>{{ p.amountOfPayment }}</td>
+              <td>{{ p.methodOfPayment }}</td>
+              <td>{{ p.dateOfMembershipPayment }}</td>
+              <td>{{ p.locationName }}</td>
+              <td class="edit-column" style="display:none;">
+                <button
+                  type="button"
+                  class="btn apple edit-btn"
+                  data-id="{{ p.paymentId }}"
+                  data-club="{{ p.clubMembershipNumber }}"
+                  data-date="{{ p.paymentDate }}"
+                  data-amount="{{ p.amountOfPayment }}"
+                  data-method="{{ p.methodOfPayment }}"
+                  data-mem-date="{{ p.dateOfMembershipPayment }}"
+                  data-location="{{ p.locationName }}"
+                ><i class="fa fa-pencil"></i></button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="pagination">
+        {% if page > 1 %}
+          <button type="submit" name="page" value="{{ page-1 }}" form="filter-form" class="btn apple">
+            Previous
+          </button>
+        {% endif %}
+        {% if payments|length == per_page %}
+          <button type="submit" name="page" value="{{ page+1 }}" form="filter-form" class="btn apple">
+            Next
+          </button>
+        {% endif %}
+      </div>
+    </form>
+
+    <form id="delete-form" method="post" action="/payment-details/delete"></form>
+    <div class="button-container">
+      <button id="delete-selected" form="delete-form" type="submit" class="btn apple" style="display:none;">
+        Delete Selected
+      </button>
+    </div>
+  </section>
+
+  <!-- ADD PAYMENT MODAL -->
+  <div id="modal-overlay" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <button id="close-modal" class="close-btn">&times;</button>
+      <h3>Add Payment</h3>
+      <form method="post" action="/payment-details">
+        <label>Member ID:
+          <input name="clubMembershipNumber" type="number" required>
+        </label><br>
+        <label>Payment Date:
+          <input name="paymentDate" type="date" required>
+        </label><br>
+        <label>Amount:
+          <input name="amountOfPayment" type="number" step="0.01" required>
+        </label><br>
+        <label>Method:
+          <select name="methodOfPayment" required>
+            <option>cash</option>
+            <option>debit</option>
+            <option>credit</option>
+          </select>
+        </label><br>
+        <label>Membership Paid:
+          <input name="dateOfMembershipPayment" type="date">
+        </label><br>
+        <label>Location:
+          <input name="locationName" type="text">
+        </label><br>
+        <button type="submit" class="btn apple">Submit</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT PAYMENT MODAL -->
+  <div id="update-modal-overlay" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <button id="close-update-modal" class="close-btn">&times;</button>
+      <h3>Edit Payment</h3>
+      <form method="post" action="/payment-details/update">
+        <input type="hidden" id="upd-id"    name="paymentId">
+        <label>Member ID:
+          <input id="upd-club" name="clubMembershipNumber" type="number" required>
+        </label><br>
+        <label>Payment Date:
+          <input id="upd-date" name="paymentDate" type="date" required>
+        </label><br>
+        <label>Amount:
+          <input id="upd-amount" name="amountOfPayment" type="number" step="0.01" required>
+        </label><br>
+        <label>Method:
+          <select id="upd-method" name="methodOfPayment" required>
+            <option>cash</option>
+            <option>debit</option>
+            <option>credit</option>
+          </select>
+        </label><br>
+        <label>Membership Paid:
+          <input id="upd-mem-date" name="dateOfMembershipPayment" type="date">
+        </label><br>
+        <label>Location:
+          <input id="upd-location" name="locationName" type="text">
+        </label><br>
+        <button type="submit" class="btn apple">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ADD modal
+    const openBtn = document.getElementById('open-modal');
+    const modal   = document.getElementById('modal-overlay');
+    const close   = document.getElementById('close-modal');
+    openBtn.addEventListener('click', () => modal.style.display = 'flex');
+    close.addEventListener('click', () => modal.style.display = 'none');
+    modal.addEventListener('click', e => { if (e.target===modal) modal.style.display='none'; });
+
+    // TOGGLE EDIT MODE
+    const editBtn   = document.getElementById('edit-mode');
+    const delBtn    = document.getElementById('delete-selected');
+    let    editOn   = false;
+    editBtn.addEventListener('click', () => {
+      editOn = !editOn;
+      document.querySelectorAll('.select-column').forEach(td => td.style.display = editOn? '' : 'none');
+      document.querySelectorAll('.edit-column'  ).forEach(td => td.style.display = editOn? '' : 'none');
+      delBtn.style.display = editOn? '' : 'none';
+      editBtn.innerHTML = editOn ? 'Cancel' : '<i class="fa fa-pencil-square-o"></i> Edit';
+    });
+
+    // EDIT modal
+    const updOverlay = document.getElementById('update-modal-overlay');
+    const updClose   = document.getElementById('close-update-modal');
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('upd-id').value      = btn.dataset.id;
+        document.getElementById('upd-club').value   = btn.dataset.club;
+        document.getElementById('upd-date').value   = btn.dataset.date;
+        document.getElementById('upd-amount').value = btn.dataset.amount;
+        document.getElementById('upd-method').value = btn.dataset.method;
+        document.getElementById('upd-mem-date').value = btn.dataset.memDate;
+        document.getElementById('upd-location').value = btn.dataset.location;
+        updOverlay.style.display = 'flex';
+      });
+    });
+    updClose.addEventListener('click', () => updOverlay.style.display='none');
+    updOverlay.addEventListener('click', e => { if (e.target===updOverlay) updOverlay.style.display='none'; });
+  </script>
+{% endblock %}

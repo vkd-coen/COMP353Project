@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, constr
 from datetime import date
+from typing import Optional
 
 class LocationBase(BaseModel):
     name:           constr(max_length=100)
@@ -43,3 +44,48 @@ class FamilyMemberUpdate(FamilyMemberBase):
 
 class FamilyMemberOut(FamilyMemberBase):
     SSN: int
+
+class SecondaryFamilyMemberBase(BaseModel):
+    firstName:        str
+    lastName:         str
+    secondarySSN:     int
+    telephoneNumber:  constr(pattern="^(514|479|450)[0-9]{7}$")
+    email:            Optional[str]
+
+class SecondaryFamilyMemberCreate(SecondaryFamilyMemberBase):
+    pass
+
+class SecondaryFamilyMemberOut(SecondaryFamilyMemberBase):
+    pass
+
+
+class ClubMemberBase(BaseModel):
+    firstName:                str
+    lastName:                 str
+    dateOfBirth:              date
+    height:                   Optional[float]
+    weight:                   Optional[float]
+    SSN:                      int
+    medicareCardNumber:       Optional[str]
+    telephoneNumber:          constr(pattern="^(514|479|450)[0-9]{7}$")
+    address:                  Optional[str]
+    city:                     Optional[str]
+    province:                 Optional[str]
+    postalCode:               Optional[str]
+    location:                 Optional[str]
+    familyMember:             Optional[int]
+    secondaryFamilyMemberSSN: Optional[int]
+    gender:                   Optional[constr(pattern="^(Male|Female)$")]
+    relationship:             Optional[constr(
+                                pattern="^(Father|Mother|Grandfather|Grandmother|Tutor|Partner|Friend|Other)$"
+                             )]
+    secondaryRelationship:     Optional[constr(
+                                pattern="^(Father|Mother|Grandfather|Grandmother|Tutor|Partner|Friend|Other)$"
+                             )]
+    email:                    str
+
+class ClubMemberCreate(ClubMemberBase):
+    pass
+
+class ClubMemberOut(ClubMemberBase):
+    clubMembershipNumber: int

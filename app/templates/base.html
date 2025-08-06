@@ -1,3 +1,4 @@
+{# app/templates/base.html #}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,42 +7,31 @@
     rel="stylesheet"
     href="{{ request.url_for('static', path='styles.css') }}"
   >
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
+  >
   <title>{% block title %}Montreal Volleyball Club{% endblock %}</title>
 </head>
 <body>
-    {% if request.query_params.get('error') %}
-  <div class="flash-container">
-    <div class="flash error">
-      {{ request.query_params.get('error') }}
+  {% if request.query_params.get('error') %}
+    <div class="flash-container">
+      <div class="flash error">{{ request.query_params.get('error') }}</div>
     </div>
-  </div>
-{% endif %}
-
-{% if request.query_params.get('success') %}
-  <div class="flash-container">
-    <div class="flash success">
-      {{ request.query_params.get('success') }}
+  {% endif %}
+  {% if request.query_params.get('success') %}
+    <div class="flash-container">
+      <div class="flash success">{{ request.query_params.get('success') }}</div>
     </div>
-  </div>
-{% endif %}
+  {% endif %}
 
   <header>
     <h1>Montreal Volleyball Club</h1>
     <nav>
       <ul class="tabs">
-        <li>
-          <a
-            href="/"
-            class="{% if active_tab=='home' %}active{% endif %}"
-          >Home</a>
-        </li>
-        <li>
-          <a
-            href="/locations"
-            class="{% if active_tab=='locations' %}active{% endif %}"
-          >Locations</a>
-        </li>
+        <li><a href="/"               class="{% if active_tab=='home'      %}active{% endif %}">Home</a></li>
+        <li><a href="/locations"      class="{% if active_tab=='locations' %}active{% endif %}">Locations</a></li>
+        <li><a href="/family-members" class="{% if active_tab=='family'    %}active{% endif %}">Family Members</a></li>
       </ul>
     </nav>
   </header>

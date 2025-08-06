@@ -3,15 +3,16 @@ from .db import get_db_connection
 def fetch_all(
     table: str,
     columns: list[str],
-    order_by: str,
-    sort_dir: str,
+    sort_by: str | None,
+    sort_dir: str | None,
     page: int,
     per_page: int,
-    filters: dict[str,str] = None
+    filters: dict[str,str] | None = None
 ):
     cols = ", ".join(columns)
     offset = (page - 1) * per_page
 
+    # build WHERE clause
     where_clause = ""
     params = []
     if filters:
@@ -21,15 +22,19 @@ def fetch_all(
             params.append(f"%{val}%")
         where_clause = "WHERE " + " AND ".join(clauses)
 
-    sort_dir = sort_dir.lower()
-    if sort_dir not in ("asc","desc"):
-        sort_dir = "asc"
+    # build ORDER BY only if sort_by provided
+    order_clause = ""
+    if sort_by:
+        sd = (sort_dir or "asc").lower()
+        if sd not in ("asc","desc"):
+            sd = "asc"
+        order_clause = f" ORDER BY {sort_by} {sd.upper()}"
 
     sql = f"""
       SELECT {cols}
         FROM {table}
       {where_clause}
-      ORDER BY {order_by} {sort_dir.upper()}
+      {order_clause}
       LIMIT %s OFFSET %s
     """
     params += [per_page, offset]

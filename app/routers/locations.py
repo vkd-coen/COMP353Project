@@ -20,31 +20,22 @@ PER_PAGE = 10
 @router.get("/locations")
 def list_locations(
     request: Request,
-    q: str | None       = Query(None),
-    page: int           = Query(1, ge=1),
-    sort_by: str        = Query("name"),
-    sort_dir: str       = Query("asc"),
+    q: str | None        = Query(None),
+    page: int            = Query(1, ge=1),
+    sort_by: str | None  = Query(None),      # now optional
+    sort_dir: str        = Query("asc"),     
 ):
+    # collect column filters
     filters = {
         key.removeprefix("filter_"): val
-        for key, val in request.query_params.items()
+        for key,val in request.query_params.items()
         if key.startswith("filter_") and val
     }
 
     if q:
-        rows = search_all(
-            TABLE, COLUMNS,
-            sort_by, sort_dir,
-            page, PER_PAGE,
-            q
-        )
+        rows = search_all(TABLE, COLUMNS, sort_by, sort_dir, page, PER_PAGE, q)
     else:
-        rows = fetch_all(
-            TABLE, COLUMNS,
-            sort_by, sort_dir,
-            page, PER_PAGE,
-            filters or None
-        )
+        rows = fetch_all(TABLE, COLUMNS, sort_by, sort_dir, page, PER_PAGE, filters or None)
 
     return request.scope["templates"].TemplateResponse(
         "location.html",
@@ -60,6 +51,7 @@ def list_locations(
             "active_tab": "locations",
         }
     )
+
 
 
 @router.post("/locations")

@@ -21,31 +21,21 @@ PER_PAGE = 10
 @router.get("/family-members")
 def list_family(
     request: Request,
-    q: str | None       = Query(None),
-    page: int           = Query(1, ge=1),
-    sort_by: str        = Query("lastName"),
-    sort_dir: str       = Query("asc"),
+    q: str | None        = Query(None),
+    page: int            = Query(1, ge=1),
+    sort_by: str | None  = Query(None),
+    sort_dir: str        = Query("asc"),
 ):
     filters = {
         key.removeprefix("filter_"): val
-        for key, val in request.query_params.items()
+        for key,val in request.query_params.items()
         if key.startswith("filter_") and val
     }
 
     if q:
-        rows = search_all(
-            TABLE, COLUMNS,
-            sort_by, sort_dir,
-            page, PER_PAGE,
-            q
-        )
+        rows = search_all(TABLE, COLUMNS, sort_by, sort_dir, page, PER_PAGE, q)
     else:
-        rows = fetch_all(
-            TABLE, COLUMNS,
-            sort_by, sort_dir,
-            page, PER_PAGE,
-            filters or None
-        )
+        rows = fetch_all(TABLE, COLUMNS, sort_by, sort_dir, page, PER_PAGE, filters or None)
 
     return request.scope["templates"].TemplateResponse(
         "family_member.html",

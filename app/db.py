@@ -3,7 +3,7 @@ from contextlib import contextmanager
 import pymysql
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(/home/c/c_ziad/.env)
 
 DB_CONFIG = {
     "host"       : os.getenv("DB_HOST", "localhost"),

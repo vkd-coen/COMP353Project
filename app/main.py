@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .routers import locations, family_members, secondary_family_members, club_members
+from .routers import locations, family_members, secondary_family_members, club_members, personnel, team_formations
 import urllib.parse
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse
@@ -31,6 +31,8 @@ app.include_router(locations.router)
 app.include_router(family_members.router)
 app.include_router(secondary_family_members.router)
 app.include_router(club_members.router)
+app.include_router(personnel.router)
+app.include_router(team_formations.router)
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc):
